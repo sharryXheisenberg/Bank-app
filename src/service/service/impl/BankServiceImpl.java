@@ -4,6 +4,9 @@ import domain.Account;
 import domain.Customer;
 import domain.Transaction;
 import domain.Type;
+import exception.AccountNotFound;
+import exception.InsufficientFundsException;
+import exception.ValidationException;
 import repository.AccountRepository;
 import repository.CustomerRepository;
 import repository.TransactionRepository;
@@ -25,6 +28,10 @@ public class BankServiceImpl implements BankService {
     public String openAccount(String name, String email, String accountType) {
         String customerId = UUID.randomUUID().toString();
 
+        // creating new customer
+        Customer c = new Customer(customerId , name , email);
+        customerRepository.save(c);
+
         // change later --> 10 + 1 = AC000011 --> AC<06>
 //        String accountNumber = UUID.randomUUID().toString();
         String accountNumber = getAccountNumber();
@@ -44,7 +51,7 @@ public class BankServiceImpl implements BankService {
     @Override
     public void deposit(String accountNumber, Double amount, String note) {
             Account account = accountRepository.findByNumber(accountNumber)
-                    .orElseThrow(()->new RuntimeException("Account not found" + accountNumber));
+                    .orElseThrow(()->new AccountNotFound("Account not found" + accountNumber));
             account.setBalance(account.getBalance() + amount);
         Transaction  transaction = new Transaction(UUID.randomUUID().toString(), Type.DEPOSIT ,amount ,account.getAccountNumber(), LocalDateTime.now(),note);
     transactionRepository.add(transaction);
@@ -53,9 +60,9 @@ public class BankServiceImpl implements BankService {
     @Override
     public void withdraw(String accountNumber, Double amount, String note) {
         Account account = accountRepository.findByNumber(accountNumber)
-                .orElseThrow(()->new RuntimeException("Account not found" + accountNumber));
+                .orElseThrow(()->new AccountNotFound("Account not found" + accountNumber));
         if(account.getBalance().compareTo(amount)< 0)
-            throw  new RuntimeException("Insufficient balance");
+            throw  new InsufficientFundsException("Insufficient balance");
         account.setBalance(account.getBalance() - amount);
         Transaction  transaction = new Transaction(UUID.randomUUID().toString(), Type.WITHDRAW ,amount ,account.getAccountNumber(), LocalDateTime.now(),note);
         transactionRepository.add(transaction);
@@ -64,13 +71,13 @@ public class BankServiceImpl implements BankService {
     @Override
     public void transfer(String fromAcc, String toAcc, Double amount, String note) {
         if(fromAcc.equals(toAcc))
-            throw new RuntimeException("Cannot transfer to your own account");
+            throw new ValidationException("Cannot transfer to your own account");
         Account from = accountRepository.findByNumber(fromAcc)
-                .orElseThrow(()->new RuntimeException("Account not found" + fromAcc));
+                .orElseThrow(()->new AccountNotFound("Account not found" + fromAcc));
         Account to = accountRepository.findByNumber(toAcc)
-                .orElseThrow(()->new RuntimeException("Account not found" + toAcc));
+                .orElseThrow(()->new AccountNotFound("Account not found" + toAcc));
         if(from.getBalance().compareTo(amount)< 0)
-            throw  new RuntimeException("Insufficient balance");
+            throw  new InsufficientFundsException("Insufficient balance");
 
         from.setBalance(from.getBalance() - amount);
         to.setBalance(to.getBalance() + amount);
@@ -102,7 +109,7 @@ public class BankServiceImpl implements BankService {
 
         return customerRepository.findAll().stream()
                 .filter(c->c.getName().toLowerCase().contains(query))
-                .flatMap(c->accountRepository.findByCustomerID(c.getId()).stream())
+                .flatMap(c->accountRepository.findByCustomerID(c.getId()).stream())  // flatMap convert all results in stream / result basically continuous stream
                 .sorted(Comparator.comparing(Account::getAccountNumber))
                 .collect(Collectors.toList());
 //        return List.of();

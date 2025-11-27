@@ -14,4 +14,8 @@ public class CustomerRepository {
     public List<Customer> findAll() {
         return new ArrayList<>(customerByID.values());
     }
+
+    public void save(Customer c) {
+        customerByID.put(c.getId(),c);
+    }
 }

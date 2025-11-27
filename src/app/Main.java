@@ -108,7 +108,7 @@ public class Main {
         System.out.println("Customer name contains: ");
         String q = sc.nextLine().trim();
         bankService.searchAccountsByCustomerName(q).forEach(account ->
-                System.out.println(account.getAccountNumber() + " | " + " | " + account.getAccountType() + " | " + account.getBalance())
+                System.out.println(account.getAccountNumber() + " | "  + account.getAccountType() + " | " + account.getBalance())
         );
     }
 
